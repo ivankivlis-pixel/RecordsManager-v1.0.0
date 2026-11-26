@@ -3,7 +3,7 @@
 ## 🚀 Запуск програми
 
 ### Перший запуск:
-1. Завантажте файл `RecordsManager.exe` з [Releases](https://github.com/YOUR_USERNAME/YOUR_REPO/releases)
+1. Завантажте файл `RecordsManager.exe` з [Releases](https://github.com/ivankivlis-pixel/RecordsManager-v1.0.0/releases)
 2. Розмістіть файл в папку за вашим вибором
 3. Двічі клацніть на файл для запуску
 4. При першому запуску програма:
@@ -48,7 +48,7 @@
 - Ваші дані будуть збережені!
 
 ### Ручне оновлення:
-1. Відвідайте [Releases](https://github.com/YOUR_USERNAME/YOUR_REPO/releases)
+1. Відвідайте [Releases](https://github.com/ivankivlis-pixel/RecordsManager-v1.0.0/releases)
 2. Завантажте найновіший `RecordsManager.exe`
 3. Замініть старий файл новим
 4. Все - оновлення завершено!
@@ -160,7 +160,7 @@
 ## 📞 Контактна інформація
 
 Якщо у вас все ще є проблеми:
-1. Створіть Issue на [GitHub](https://github.com/YOUR_USERNAME/YOUR_REPO/issues)
+1. Створіть Issue на [GitHub](https://github.com/ivankivlis-pixel/RecordsManager-v1.0.0/issues)
 2. Опишіть проблему детально
 3. Прикріпіть скриншоти якщо можливо
 
@@ -169,4 +169,3 @@
 **Дякуємо за використання RecordsManager!**
 
 Ми постійно працюємо над покращенням програми. Ваші відгуки дуже важливі для нас!
-
