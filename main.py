@@ -52,11 +52,36 @@ class Application:
         # Завантаження даних для відображення
         self.load_data()
 
+    def get_application_dir(self):
+        """Повертає папку, поруч із EXE або вихідним скриптом."""
+        if getattr(sys, "frozen", False):
+            return Path(sys.executable).resolve().parent
+        return Path(__file__).resolve().parent
+
+    def get_database_path(self, filename="records.db"):
+        """Повертає абсолютний шлях до БД програми."""
+        application_db = self.get_application_dir() / filename
+        if application_db.exists():
+            return application_db
+
+        working_db = Path.cwd() / filename
+        if working_db.exists():
+            return working_db
+
+        return application_db
+
+    def reconnect_database(self):
+        """Повторно відкриває основну БД за абсолютним шляхом."""
+        database_path = self.get_database_path()
+        self.conn = sqlite3.connect(str(database_path))
+        self.cursor = self.conn.cursor()
+        return database_path
+
     def init_database(self):
         """Ініціалізація бази даних SQLite"""
         try:
             # Підключення до бази даних (створиться автоматично, якщо не існує)
-            self.conn = sqlite3.connect('records.db')
+            self.conn = sqlite3.connect(str(self.get_database_path()))
             self.cursor = self.conn.cursor()
 
             # Створення таблиці, якщо вона не існує
@@ -3768,9 +3793,6 @@ class Application:
             if not backup_path:
                 return
             
-            # Закриваємо поточне з'єднання з БД
-            self.conn.close()
-            
             # Список файлів БД для резервного копіювання
             db_files = [
                 'records.db',
@@ -3783,15 +3805,32 @@ class Application:
             # Створюємо ZIP архів з файлами БД
             import zipfile
             with zipfile.ZipFile(backup_path, 'w', zipfile.ZIP_DEFLATED) as zipf:
-                project_dir = Path(__file__).parent
+                records_path = Path(self.conn.execute(
+                    "PRAGMA database_list"
+                ).fetchone()[2]).resolve()
+
+                with tempfile.NamedTemporaryFile(
+                    suffix=".db", prefix="records_backup_", delete=False
+                ) as snapshot:
+                    snapshot_path = Path(snapshot.name)
+
+                try:
+                    source = sqlite3.connect(str(records_path))
+                    destination = sqlite3.connect(str(snapshot_path))
+                    source.backup(destination)
+                    destination.close()
+                    source.close()
+                    zipf.write(snapshot_path, arcname="records.db")
+                finally:
+                    snapshot_path.unlink(missing_ok=True)
+
+                application_dir = self.get_application_dir()
                 for db_file in db_files:
-                    db_path = project_dir / db_file
-                    if db_path.exists():
+                    if db_file == "records.db":
+                        continue
+                    db_path = application_dir / db_file
+                    if db_path.exists() and db_path.is_file():
                         zipf.write(db_path, arcname=db_file)
-            
-            # Повторно підключаємося до БД
-            self.conn = sqlite3.connect('records.db')
-            self.cursor = self.conn.cursor()
             
             messagebox.showinfo(
                 "Успіх",
@@ -3802,8 +3841,7 @@ class Application:
         except Exception as e:
             # Спробуємо повторно підключитися навіть при помилці
             try:
-                self.conn = sqlite3.connect('records.db')
-                self.cursor = self.conn.cursor()
+                self.reconnect_database()
             except:
                 pass
             messagebox.showerror("Помилка", f"Не вдалося створити резервну копію: {e}")
@@ -3846,18 +3884,17 @@ class Application:
                 
                 # Витягуємо файли з архіву
                 import zipfile
-                project_dir = Path(__file__).parent
+                application_dir = self.get_application_dir()
                 
                 with zipfile.ZipFile(backup_path, 'r') as zipf:
                     # Витягуємо всі файли з архіву
                     for member in zipf.namelist():
                         if member in db_files:
                             # Витягуємо в поточну папку проекту
-                            extracted_path = zipf.extract(member, project_dir)
+                            zipf.extract(member, application_dir)
                 
                 # Повторно підключаємся до БД
-                self.conn = sqlite3.connect('records.db')
-                self.cursor = self.conn.cursor()
+                self.reconnect_database()
                 
                 # Перезавантажуємо дані в таблиці
                 self.load_data()
@@ -3872,8 +3909,7 @@ class Application:
             except Exception as restore_error:
                 # Спробуємо повторно підключитися
                 try:
-                    self.conn = sqlite3.connect('records.db')
-                    self.cursor = self.conn.cursor()
+                    self.reconnect_database()
                 except:
                     pass
                 raise restore_error
@@ -3881,8 +3917,7 @@ class Application:
         except Exception as e:
             # Спробуємо повторно підключитися навіть при помилці
             try:
-                self.conn = sqlite3.connect('records.db')
-                self.cursor = self.conn.cursor()
+                self.reconnect_database()
             except:
                 pass
             messagebox.showerror("Помилка", f"Не вдалося відновити базу даних: {e}")
